@@ -1,0 +1,7 @@
+FROM eclipse-temurin:21-jre-alpine
+ARG SERVICE_JAR
+WORKDIR /app
+COPY ${SERVICE_JAR} app.jar
+RUN addgroup -S upms && adduser -S upms -G upms && mkdir -p /app/uploads/resumes && chown -R upms:upms /app
+USER upms
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-jar", "/app/app.jar"]

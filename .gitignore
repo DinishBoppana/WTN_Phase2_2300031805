@@ -16,6 +16,10 @@ build/
 npm-debug.log*
 yarn-error.log*
 
+# Runtime Uploads / Logs
+logs/
+uploads/
+
 # IDE / OS
 .idea/
 .vscode/

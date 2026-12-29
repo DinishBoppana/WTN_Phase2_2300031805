@@ -1,0 +1,321 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: upms-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    ports:
+      - "3306:3306"
+    volumes:
+      - upms_mysql_data:/var/lib/mysql
+      - ./infrastructure/mysql/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: upms-kafka
+    restart: unless-stopped
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  service-discovery:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.backend
+      args:
+        SERVICE_JAR: backend/service-discovery/target/service-discovery-1.0.0.jar
+    container_name: upms-eureka
+    ports:
+      - "8761:8761"
+    environment:
+      EUREKA_HOSTNAME: service-discovery
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8761/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.backend
+      args:
+        SERVICE_JAR: backend/api-gateway/target/api-gateway-1.0.0.jar
+    container_name: upms-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      service-discovery:
+        condition: service_healthy
+    environment:
+      EUREKA_URI: http://service-discovery:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-UPMS-Dev-Only-Change-In-Production-Secret-Key-Min-32-Bytes-2026!}
+      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:3000
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.backend
+      args:
+        SERVICE_JAR: backend/auth-service/target/auth-service-1.0.0.jar
+    container_name: upms-auth
+    ports:
+      - "8081:8081"
+    depends_on:
+      mysql: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      service-discovery: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/upms_auth?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EUREKA_URI: http://service-discovery:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-UPMS-Dev-Only-Change-In-Production-Secret-Key-Min-32-Bytes-2026!}
+
+  user-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.backend
+      args:
+        SERVICE_JAR: backend/user-service/target/user-service-1.0.0.jar
+    container_name: upms-users
+    ports:
+      - "8082:8082"
+    depends_on:
+      mysql: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      service-discovery: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/upms_users?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EUREKA_URI: http://service-discovery:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-UPMS-Dev-Only-Change-In-Production-Secret-Key-Min-32-Bytes-2026!}
+
+  student-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.backend
+      args:
+        SERVICE_JAR: backend/student-service/target/student-service-1.0.0.jar
+    container_name: upms-students
+    ports:
+      - "8083:8083"
+    depends_on:
+      mysql: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      service-discovery: { condition: service_healthy }
+    volumes:
+      - upms_resumes:/app/uploads/resumes
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/upms_students?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EUREKA_URI: http://service-discovery:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-UPMS-Dev-Only-Change-In-Production-Secret-Key-Min-32-Bytes-2026!}
+
+  company-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.backend
+      args:
+        SERVICE_JAR: backend/company-service/target/company-service-1.0.0.jar
+    container_name: upms-companies
+    ports:
+      - "8084:8084"
+    depends_on:
+      mysql: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      service-discovery: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/upms_companies?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EUREKA_URI: http://service-discovery:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-UPMS-Dev-Only-Change-In-Production-Secret-Key-Min-32-Bytes-2026!}
+
+  placement-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.backend
+      args:
+        SERVICE_JAR: backend/placement-service/target/placement-service-1.0.0.jar
+    container_name: upms-placements
+    ports:
+      - "8085:8085"
+    depends_on:
+      mysql: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      service-discovery: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/upms_placements?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EUREKA_URI: http://service-discovery:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-UPMS-Dev-Only-Change-In-Production-Secret-Key-Min-32-Bytes-2026!}
+
+  eligibility-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.backend
+      args:
+        SERVICE_JAR: backend/eligibility-service/target/eligibility-service-1.0.0.jar
+    container_name: upms-eligibility
+    ports:
+      - "8086:8086"
+    depends_on:
+      mysql: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      service-discovery: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/upms_eligibility?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EUREKA_URI: http://service-discovery:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-UPMS-Dev-Only-Change-In-Production-Secret-Key-Min-32-Bytes-2026!}
+
+  application-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.backend
+      args:
+        SERVICE_JAR: backend/application-service/target/application-service-1.0.0.jar
+    container_name: upms-applications
+    ports:
+      - "8087:8087"
+    depends_on:
+      mysql: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      service-discovery: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/upms_applications?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EUREKA_URI: http://service-discovery:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-UPMS-Dev-Only-Change-In-Production-Secret-Key-Min-32-Bytes-2026!}
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.backend
+      args:
+        SERVICE_JAR: backend/notification-service/target/notification-service-1.0.0.jar
+    container_name: upms-notifications
+    ports:
+      - "8088:8088"
+    depends_on:
+      mysql: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      service-discovery: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/upms_notifications?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EUREKA_URI: http://service-discovery:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-UPMS-Dev-Only-Change-In-Production-Secret-Key-Min-32-Bytes-2026!}
+
+  core-business-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.backend
+      args:
+        SERVICE_JAR: backend/core-business-service/target/core-business-service-1.0.0.jar
+    container_name: upms-core
+    ports:
+      - "8089:8089"
+    depends_on:
+      mysql: { condition: service_healthy }
+      service-discovery: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/upms_core?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      EUREKA_URI: http://service-discovery:8761/eureka/
+      STUDENT_SERVICE_URL: http://student-service:8083
+      COMPANY_SERVICE_URL: http://company-service:8084
+      PLACEMENT_SERVICE_URL: http://placement-service:8085
+      ELIGIBILITY_SERVICE_URL: http://eligibility-service:8086
+      APPLICATION_SERVICE_URL: http://application-service:8087
+      JWT_SECRET: ${JWT_SECRET:-UPMS-Dev-Only-Change-In-Production-Secret-Key-Min-32-Bytes-2026!}
+
+  booking-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.backend
+      args:
+        SERVICE_JAR: backend/booking-service/target/booking-service-1.0.0.jar
+    container_name: upms-bookings
+    ports:
+      - "8090:8090"
+    depends_on:
+      mysql: { condition: service_healthy }
+      service-discovery: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/upms_bookings?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      EUREKA_URI: http://service-discovery:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-UPMS-Dev-Only-Change-In-Production-Secret-Key-Min-32-Bytes-2026!}
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.backend
+      args:
+        SERVICE_JAR: backend/payment-service/target/payment-service-1.0.0.jar
+    container_name: upms-payments
+    ports:
+      - "8091:8091"
+    depends_on:
+      mysql: { condition: service_healthy }
+      service-discovery: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/upms_payments?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      EUREKA_URI: http://service-discovery:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-UPMS-Dev-Only-Change-In-Production-Secret-Key-Min-32-Bytes-2026!}
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: upms-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api-gateway
+
+volumes:
+  upms_mysql_data:
+  upms_resumes:
