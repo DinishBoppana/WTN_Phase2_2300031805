@@ -1,0 +1,9 @@
+<form #studentForm="ngForm" (ngSubmit)="onSubmit(studentForm)" novalidate>
+  <input name="studentName" [(ngModel)]="model.studentName" required minlength="2" #nameRef="ngModel" placeholder="Name" />
+  <div *ngIf="nameRef.invalid && nameRef.touched">Name is required (min 2 chars).</div>
+  <input name="email" [(ngModel)]="model.email" required email #emailRef="ngModel" placeholder="Email" />
+  <div *ngIf="emailRef.invalid && emailRef.touched">Enter a valid email.</div>
+  <input name="marks" type="number" [(ngModel)]="model.marks" required min="0" max="100" #marksRef="ngModel" />
+  <div *ngIf="marksRef.invalid && marksRef.touched">Marks must be 0–100.</div>
+  <button type="submit" [disabled]="studentForm.invalid">Register</button>
+</form>
