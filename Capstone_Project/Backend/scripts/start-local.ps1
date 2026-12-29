@@ -8,7 +8,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$backend = Join-Path $root "backend"
+$backend = $root
 $java = "java"
 
 if ($env:JAVA_HOME) {
@@ -42,7 +42,7 @@ if ($DisableKafka) { $env:KAFKA_ENABLED = "false" }
 foreach ($svc in $services) {
     $jar = Join-Path $backend "$($svc.Name)\target\$($svc.Name)-1.0.0.jar"
     if (-not (Test-Path $jar)) {
-        Write-Host "Missing JAR for $($svc.Name). Run 'mvn package -DskipTests' inside backend/ first." -ForegroundColor Yellow
+        Write-Host "Missing JAR for $($svc.Name). Run 'mvn package -DskipTests' inside Backend/ first." -ForegroundColor Yellow
         exit 1
     }
     $outLog = Join-Path $logDir "$($svc.Name).out.log"
@@ -61,4 +61,4 @@ foreach ($svc in $services) {
 Write-Host "`nAll University Placement Management System services launched." -ForegroundColor Green
 Write-Host "Eureka Dashboard : http://localhost:8761"
 Write-Host "API Gateway      : http://localhost:8080/api/v1"
-Write-Host "Frontend (run 'npm run dev' in frontend/) : http://localhost:5173"
+Write-Host "Frontend (run 'npm run dev' in Frontend/) : http://localhost:5173"

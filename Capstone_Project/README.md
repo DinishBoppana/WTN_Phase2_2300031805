@@ -1,6 +1,37 @@
 # University Placement Management System
 
-An enterprise-grade, microservices-based **University Placement Management System** built with **Java 21**, **Spring Boot 3.3.5**, **Spring Cloud 2023.0.3** (Eureka Service Discovery + API Gateway), **Apache Kafka**, **MySQL 8**, **Docker Compose**, and a **React + TypeScript + Vite** frontend.
+A microservices-based **University Placement Management System** built with **Java 21**, **Spring Boot 3.3.5**, **Spring Cloud 2023.0.3** (Eureka Service Discovery + API Gateway), **Apache Kafka**, **MySQL 8**, **Docker Compose**, and a **React + TypeScript + Vite** frontend.
+
+---
+
+## Project Structure
+
+```text
+Capstone_Project/
+├── Frontend/                                # React 18 + TypeScript + Vite portal
+├── Backend/                                 # Spring Boot microservices, Docker & infrastructure
+│   ├── service-discovery/                   # Eureka Server (8761)
+│   ├── api-gateway/                         # Spring Cloud Gateway (8080)
+│   ├── auth-service/                        # JWT + BCrypt Auth Service (8081)
+│   ├── user-service/                        # Users, Departments & Audit Logs (8082)
+│   ├── student-service/                     # Profiles, CGPA & Resume Uploads (8083)
+│   ├── company-service/                     # Companies & Approval Workflow (8084)
+│   ├── placement-service/                   # Drives, Tests & Interviews (8085)
+│   ├── eligibility-service/                 # Dynamic Eligibility Engine (8086)
+│   ├── application-service/                 # Applications & Status History (8087)
+│   ├── notification-service/                # In-App & Kafka Notifications (8088)
+│   ├── core-business-service/               # Workflow Orchestration & Analytics (8089)
+│   ├── booking-service/                     # Interview Slot Reservations (8090)
+│   ├── payment-service/                     # Optional Sandbox Fee Service (8091)
+│   ├── common-lib/                          # Shared DTOs, JWT Utilities & Events
+│   ├── infrastructure/                      # Dockerfile, MySQL init SQL & Kafka scripts
+│   ├── scripts/                             # Local start/stop PowerShell scripts
+│   ├── documentation/                       # Architecture & operations docs
+│   ├── docker-compose.yml                   # Full-stack Docker Compose setup
+│   └── .env.example                         # Environment variable template
+├── README.md
+└── University Placement Management System   # Verification marker file
+```
 
 ---
 
@@ -21,7 +52,7 @@ An enterprise-grade, microservices-based **University Placement Management Syste
 | `core-business-service` | `8089` | `upms_core` | Cross-service orchestration (eligibility-gated apply workflow) & live aggregated analytics |
 | `booking-service` | `8090` | `upms_bookings` | Interview-slot availability, optimistic locking against double booking, reservations & cancellations |
 | `payment-service` | `8091` | `upms_payments` | Optional zero-fee / sandbox fee transactions (`SANDBOX` mode only) |
-| `frontend` | `5173` (dev) / `3000` (Docker) | — | React 18 + TypeScript + Vite role-based enterprise portal |
+| `Frontend` | `5173` (dev) / `3000` (Docker) | — | React 18 + TypeScript + Vite role-based enterprise portal |
 
 ---
 
@@ -76,12 +107,13 @@ An enterprise-grade, microservices-based **University Placement Management Syste
 
 ### 1. Build Backend Services
 ```powershell
-cd backend
+cd Backend
 mvn clean package -DskipTests
 ```
 
 ### 2. Run Everything with Docker Compose
 ```powershell
+cd Backend
 copy .env.example .env
 docker compose up --build -d
 ```
@@ -92,7 +124,7 @@ docker compose up --build -d
 
 ### 3. Local Development Mode (Frontend)
 ```powershell
-cd frontend
+cd Frontend
 npm install
 npm run dev
 ```
@@ -100,8 +132,8 @@ Open `http://localhost:5173`. Vite proxies `/api` to `http://localhost:8080`.
 
 ### 4. Run Automated Tests
 ```powershell
-cd backend
+cd Backend
 mvn test
 ```
 
-See [documentation/ARCHITECTURE.md](documentation/ARCHITECTURE.md) for sequence diagrams, database ownership, and troubleshooting.
+See [Backend/documentation/ARCHITECTURE.md](Backend/documentation/ARCHITECTURE.md) for architecture diagrams, database ownership, and troubleshooting.

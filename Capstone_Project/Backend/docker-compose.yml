@@ -45,7 +45,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.backend
       args:
-        SERVICE_JAR: backend/service-discovery/target/service-discovery-1.0.0.jar
+        SERVICE_JAR: service-discovery/target/service-discovery-1.0.0.jar
     container_name: upms-eureka
     ports:
       - "8761:8761"
@@ -62,7 +62,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.backend
       args:
-        SERVICE_JAR: backend/api-gateway/target/api-gateway-1.0.0.jar
+        SERVICE_JAR: api-gateway/target/api-gateway-1.0.0.jar
     container_name: upms-gateway
     ports:
       - "8080:8080"
@@ -79,7 +79,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.backend
       args:
-        SERVICE_JAR: backend/auth-service/target/auth-service-1.0.0.jar
+        SERVICE_JAR: auth-service/target/auth-service-1.0.0.jar
     container_name: upms-auth
     ports:
       - "8081:8081"
@@ -100,7 +100,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.backend
       args:
-        SERVICE_JAR: backend/user-service/target/user-service-1.0.0.jar
+        SERVICE_JAR: user-service/target/user-service-1.0.0.jar
     container_name: upms-users
     ports:
       - "8082:8082"
@@ -121,7 +121,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.backend
       args:
-        SERVICE_JAR: backend/student-service/target/student-service-1.0.0.jar
+        SERVICE_JAR: student-service/target/student-service-1.0.0.jar
     container_name: upms-students
     ports:
       - "8083:8083"
@@ -144,7 +144,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.backend
       args:
-        SERVICE_JAR: backend/company-service/target/company-service-1.0.0.jar
+        SERVICE_JAR: company-service/target/company-service-1.0.0.jar
     container_name: upms-companies
     ports:
       - "8084:8084"
@@ -165,7 +165,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.backend
       args:
-        SERVICE_JAR: backend/placement-service/target/placement-service-1.0.0.jar
+        SERVICE_JAR: placement-service/target/placement-service-1.0.0.jar
     container_name: upms-placements
     ports:
       - "8085:8085"
@@ -186,7 +186,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.backend
       args:
-        SERVICE_JAR: backend/eligibility-service/target/eligibility-service-1.0.0.jar
+        SERVICE_JAR: eligibility-service/target/eligibility-service-1.0.0.jar
     container_name: upms-eligibility
     ports:
       - "8086:8086"
@@ -207,7 +207,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.backend
       args:
-        SERVICE_JAR: backend/application-service/target/application-service-1.0.0.jar
+        SERVICE_JAR: application-service/target/application-service-1.0.0.jar
     container_name: upms-applications
     ports:
       - "8087:8087"
@@ -228,7 +228,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.backend
       args:
-        SERVICE_JAR: backend/notification-service/target/notification-service-1.0.0.jar
+        SERVICE_JAR: notification-service/target/notification-service-1.0.0.jar
     container_name: upms-notifications
     ports:
       - "8088:8088"
@@ -249,7 +249,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.backend
       args:
-        SERVICE_JAR: backend/core-business-service/target/core-business-service-1.0.0.jar
+        SERVICE_JAR: core-business-service/target/core-business-service-1.0.0.jar
     container_name: upms-core
     ports:
       - "8089:8089"
@@ -273,7 +273,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.backend
       args:
-        SERVICE_JAR: backend/booking-service/target/booking-service-1.0.0.jar
+        SERVICE_JAR: booking-service/target/booking-service-1.0.0.jar
     container_name: upms-bookings
     ports:
       - "8090:8090"
@@ -292,7 +292,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.backend
       args:
-        SERVICE_JAR: backend/payment-service/target/payment-service-1.0.0.jar
+        SERVICE_JAR: payment-service/target/payment-service-1.0.0.jar
     container_name: upms-payments
     ports:
       - "8091:8091"
@@ -308,7 +308,7 @@ services:
 
   frontend:
     build:
-      context: ./frontend
+      context: ../Frontend
       dockerfile: Dockerfile
     container_name: upms-frontend
     ports:
